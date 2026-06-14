@@ -1,0 +1,181 @@
+from pathlib import Path
+
+html = r"""<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battle Arena</title>
+<style>
+body{margin:0;overflow:hidden;background:#1e1e1e;color:#fff;font-family:Arial}
+#ui{position:fixed;top:10px;left:10px;z-index:10;background:#0008;padding:10px;border-radius:8px}
+canvas{display:block}
+button{margin-top:5px}
+</style>
+</head>
+<body>
+<div id="ui">
+<div>🪙 <span id="coins">0</span></div>
+<div>💎 <span id="emeralds">50</span></div>
+<div>❤️ <span id="hp">100</span></div>
+<button id="saveBtn">保存</button>
+</div>
+<canvas id="game"></canvas>
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight;}
+resize();addEventListener("resize",resize);
+
+let save=JSON.parse(localStorage.getItem("battleArena"))||{
+ coins:0,emeralds:50
+};
+
+const player={x:400,y:300,r:20,speed:5,hp:100};
+const keys={};
+const bullets=[];
+const bots=[];
+
+for(let i=0;i<8;i++){
+ bots.push({
+  x:Math.random()*1200,
+  y:Math.random()*700,
+  r:18,
+  hp:50,
+  speed:1.5
+ });
+}
+
+function ui(){
+ coins.textContent=save.coins;
+ emeralds.textContent=save.emeralds;
+ hp.textContent=Math.max(0,player.hp|0);
+}
+ui();
+
+saveBtn.onclick=()=>{
+ localStorage.setItem("battleArena",JSON.stringify(save));
+ alert("保存しました");
+};
+
+addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+let mx=0,my=0;
+addEventListener("mousemove",e=>{
+ mx=e.clientX;
+ my=e.clientY;
+});
+
+addEventListener("click",()=>{
+ const a=Math.atan2(my-player.y,mx-player.x);
+ bullets.push({
+  x:player.x,y:player.y,
+  dx:Math.cos(a)*10,
+  dy:Math.sin(a)*10,
+  r:5
+ });
+});
+
+function updatePlayer(){
+ if(keys.w)player.y-=player.speed;
+ if(keys.s)player.y+=player.speed;
+ if(keys.a)player.x-=player.speed;
+ if(keys.d)player.x+=player.speed;
+}
+
+function updateBullets(){
+ for(let i=bullets.length-1;i>=0;i--){
+  const b=bullets[i];
+  b.x+=b.dx;b.y+=b.dy;
+
+  for(let j=bots.length-1;j>=0;j--){
+   const bot=bots[j];
+   const d=Math.hypot(b.x-bot.x,b.y-bot.y);
+   if(d<b.r+bot.r){
+    bot.hp-=25;
+    bullets.splice(i,1);
+
+    if(bot.hp<=0){
+      bots.splice(j,1);
+      save.coins+=10;
+      if(Math.random()<0.2)save.emeralds++;
+      ui();
+    }
+    break;
+   }
+  }
+
+  if(i<bullets.length){
+   const bb=bullets[i];
+   if(bb && (bb.x<0||bb.x>canvas.width||bb.y<0||bb.y>canvas.height)){
+     bullets.splice(i,1);
+   }
+  }
+ }
+}
+
+function updateBots(){
+ for(const bot of bots){
+  const dx=player.x-bot.x;
+  const dy=player.y-bot.y;
+  const dist=Math.hypot(dx,dy);
+
+  if(dist>1){
+   bot.x+=dx/dist*bot.speed;
+   bot.y+=dy/dist*bot.speed;
+  }
+
+  if(dist<bot.r+player.r){
+   player.hp-=0.1;
+   ui();
+  }
+ }
+}
+
+function draw(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ ctx.fillStyle="cyan";
+ ctx.beginPath();
+ ctx.arc(player.x,player.y,player.r,0,Math.PI*2);
+ ctx.fill();
+
+ for(const b of bullets){
+  ctx.fillStyle="yellow";
+  ctx.beginPath();
+  ctx.arc(b.x,b.y,b.r,0,Math.PI*2);
+  ctx.fill();
+ }
+
+ for(const bot of bots){
+  ctx.fillStyle="red";
+  ctx.beginPath();
+  ctx.arc(bot.x,bot.y,bot.r,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle="lime";
+  ctx.fillRect(bot.x-20,bot.y-30,40*(bot.hp/50),4);
+ }
+}
+
+function loop(){
+ updatePlayer();
+ updateBullets();
+ updateBots();
+ draw();
+
+ if(player.hp>0){
+  requestAnimationFrame(loop);
+ }else{
+  alert("ゲームオーバー");
+ }
+}
+loop();
+</script>
+</body>
+</html>
+"""
+path="/mnt/data/BattleArena_FullStarter.html"
+Path(path).write_text(html,encoding="utf-8")
+print(path)
