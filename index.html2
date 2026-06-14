@@ -1,0 +1,109 @@
+from pathlib import Path
+
+html = """<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battle Arena v2</title>
+<style>
+body{margin:0;background:#1e1e1e;color:white;font-family:Arial}
+#ui{position:fixed;top:10px;left:10px;background:#0008;padding:10px;border-radius:8px;z-index:10}
+button{margin:3px}
+canvas{display:block}
+</style>
+</head>
+<body>
+<div id="ui">
+<div>🪙 <span id="coins">500</span></div>
+<div>💎 <span id="emeralds">50</span></div>
+<div>🎁 キャラ: <span id="charCount">1</span></div>
+<button id="gachaBtn">ガチャ(100コイン)</button>
+<div id="result">ガチャ結果待機中</div>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+canvas.width=innerWidth;
+canvas.height=innerHeight;
+
+let save=JSON.parse(localStorage.getItem("battleArenaV2"))||{
+coins:500,
+emeralds:50,
+characters:["Soldier"],
+powerPoints:{Soldier:0,Sniper:0,Tank:0,Speedster:0,Pyro:0}
+};
+
+function updateUI(){
+coins.textContent=save.coins;
+emeralds.textContent=save.emeralds;
+charCount.textContent=save.characters.length;
+localStorage.setItem("battleArenaV2",JSON.stringify(save));
+}
+updateUI();
+
+const rewards=["Sniper","Tank","Speedster","Pyro"];
+
+gachaBtn.onclick=()=>{
+if(save.coins<100){
+result.textContent="コイン不足";
+return;
+}
+
+save.coins-=100;
+
+if(Math.random()<0.7){
+const pts=20+Math.floor(Math.random()*31);
+save.powerPoints.Soldier+=pts;
+result.textContent="パワーポイント +" + pts;
+}else{
+const reward=rewards[Math.floor(Math.random()*rewards.length)];
+
+if(!save.characters.includes(reward)){
+save.characters.push(reward);
+result.textContent="新キャラ獲得: "+reward;
+}else{
+save.coins+=50;
+result.textContent=reward+" 重複 → 50コイン返還";
+}
+}
+
+updateUI();
+};
+
+const player={x:300,y:250,r:20};
+const keys={};
+
+addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+function update(){
+if(keys.w)player.y-=5;
+if(keys.s)player.y+=5;
+if(keys.a)player.x-=5;
+if(keys.d)player.x+=5;
+}
+
+function draw(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle="cyan";
+ctx.beginPath();
+ctx.arc(player.x,player.y,player.r,0,Math.PI*2);
+ctx.fill();
+}
+
+(function loop(){
+update();
+draw();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>"""
+
+path="/mnt/data/BattleArena_v2_Gacha.html"
+Path(path).write_text(html, encoding="utf-8")
+print(path)
